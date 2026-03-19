@@ -1,0 +1,233 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -496,
+        -80
+      ],
+      "id": "898603c8-df48-4471-8524-a5a2e64d0cab",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ff1ae921-fba9-44ae-9c85-904cc7e7fb72",
+              "name": "chatInput",
+              "value": "Find all hackathons in India (online and offline)",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -304,
+        -80
+      ],
+      "id": "be88fcba-ce92-418c-95d1-a25e32bf2081",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Today is {{ $now.format('dd MMMM yyyy') }}.\n\nSearch for upcoming hackathons in India — both online and offline — from these sources:\n- site:devfolio.co hackathon India 2025\n- site:hackerearth.com hackathon India 2025\n- site:unstop.com hackathon India 2025\n- site:dorahacks.io hackathon India 2025\n- college hackathon India 2025\n\nFor EACH hackathon you find, you MUST include ALL of the following — do not skip any field:\n1. 🏆 Hackathon Name\n2. 🔗 Full URL link (this is mandatory — do not leave it blank)\n3. 📅 Registration deadline and event dates\n4. 📍 Online or Offline (if offline, mention the city)\n5. 💰 Prize pool (write \"Not mentioned\" if unavailable)\n\nIMPORTANT RULES:\n- Always include the full clickable URL for every hackathon\n- If you cannot find the link, skip that hackathon entirely\n- Do not make up or guess any links\n- Separate Online and Offline hackathons into two sections",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -80,
+        -80
+      ],
+      "id": "51df9961-4b50-41b6-af2f-e3e7086d15df",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -112,
+        144
+      ],
+      "id": "d2787b7c-bb24-4d0a-9122-a8613f5bbf21",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "tGL1kKnLmsxID0ZR",
+          "name": "Groq account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://google.serper.dev/search",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-KEY",
+              "value": "75ba20b12a7b52cd9848108aa62cada5a833955a"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"q\": \"upcoming hackathons in India 2025\",\n  \"gl\": \"in\",\n  \"num\": 10\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.4,
+      "position": [
+        80,
+        128
+      ],
+      "id": "8fb5fd7f-5099-4c61-849d-ac0de5d10c4c",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "sendTo": "tve24cs136@cet.ac.in",
+        "subject": "Latest Hackathons in India",
+        "message": "={{ $json.htmlEmail }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        400,
+        -80
+      ],
+      "id": "457f4145-21fb-4c21-91e0-526ed44078b7",
+      "name": "Send a message",
+      "webhookId": "fc5a760e-5867-42e8-a063-8fa363f4b8ce",
+      "notesInFlow": false,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "0qKF9tQw513E6Kva",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const output = $input.first().json.output;\n\nconst html = `\n<!DOCTYPE html>\n<html>\n<head>\n  <style>\n    body { font-family: Arial, sans-serif; max-width: 700px; margin: auto; padding: 20px; color: #333; }\n    h1 { color: #6366f1; border-bottom: 2px solid #6366f1; padding-bottom: 10px; }\n    h2 { color: #4f46e5; margin-top: 30px; }\n    .hackathon { background: #f9f9f9; border-left: 4px solid #6366f1; padding: 12px 16px; margin: 12px 0; border-radius: 4px; }\n    .hackathon a { color: #6366f1; font-weight: bold; text-decoration: none; }\n    .tag { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; margin-left: 8px; }\n    .online { background: #d1fae5; color: #065f46; }\n    .offline { background: #fee2e2; color: #991b1b; }\n    .footer { margin-top: 40px; font-size: 12px; color: #999; border-top: 1px solid #eee; padding-top: 10px; }\n  </style>\n</head>\n<body>\n  <h1>Daily Hackathons</h1>\n  <p>Here are the latest hackathons in India for you:</p>\n  <pre style=\"white-space: pre-wrap; font-family: Arial, sans-serif; line-height: 1.8;\">${output}</pre>\n  <div class=\"footer\">\n  </div>\n</body>\n</html>\n`;\n\nreturn [{ json: { htmlEmail: html } }];\n```\n\n---\n\n## Update the Gmail Node\n\nChange the <h2>Message</h2> field from:\n```\n{{ $json.output }}\n```\nto:\n```\n{{ $json.htmlEmail }}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        -80
+      ],
+      "id": "e11e084b-cf6a-4378-acd5-85cfd0fec211",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "1799f4a4-46ee-40a6-bd3e-d2802ad96d9b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ccee63ee11c7b4fabd7c2cb5aa6118d40113808d46ef6dfe46446404f3afecd6"
+  },
+  "id": "S8JpO85h9FPCJxvp",
+  "tags": []
+}
